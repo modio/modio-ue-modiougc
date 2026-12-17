@@ -452,11 +452,18 @@ void UUGCSubsystem::AddUGCFromPath(const FString& Path)
 #if UGC_SUPPORTED_PLATFORM
 	UE_LOG(LogModioUGC, Log, TEXT("Searching for UGC plugins at '%s'"), *Path);
 
-	PrepareFilesystemToUsePath(Path);
+	// Only prepare once per path; it is unprepared when its UGC is unmounted
+	const bool bNewlyPrepared = !PreparedUGCPaths.Contains(Path) && PrepareFilesystemToUsePath(Path);
+	if (bNewlyPrepared)
+	{
+		PreparedUGCPaths.Add(Path);
+	}
 
 	TArray<FString> PluginFilePaths;
 	FPlatformFileManager::Get().GetPlatformFile().FindFilesRecursively(PluginFilePaths, *Path, TEXT(".uplugin"));
 	bool bAddSearchPath = false;
+	// True if a UGC plugin from this path is already registered (e.g. loaded by an earlier refresh)
+	bool bPathAlreadyInUse = false;
 	for (const FString& PluginFilePath : PluginFilePaths)
 	{
 		// Check compatibility first
@@ -477,6 +484,7 @@ void UUGCSubsystem::AddUGCFromPath(const FString& Path)
 			if (PluginDirectory == FoundPluginDirectory)
 			{
 				// Same plugin, skip
+				bPathAlreadyInUse = true;
 				continue;
 			}
 
@@ -500,6 +508,12 @@ void UUGCSubsystem::AddUGCFromPath(const FString& Path)
 	if (bAddSearchPath)
 	{
 		IPluginManager::Get().AddPluginSearchPath(Path, false);
+	}
+	else if (bNewlyPrepared && !bPathAlreadyInUse)
+	{
+		// Nothing usable here, so nothing will unmount it later: release it now rather than holding the filesystem
+		PreparedUGCPaths.Remove(Path);
+		UnprepareFilesystemToUsePath(Path);
 	}
 #endif
 }
@@ -659,7 +673,12 @@ void UUGCSubsystem::UnmountUGCPackageByModID(FGenericModID ModID, bool bRemoveUG
 void UUGCSubsystem::UnmountUGCPackage(FUGCPackage& Package, bool bRemoveUGCPackage)
 {
 #if UGC_SUPPORTED_PLATFORM
+	UE_LOG(LogModioUGC, Verbose, TEXT("UnmountUGCPackage: %s"), *Package.DescriptorPath);
+
 	UnmountUGCPackage_Internal(Package);
+
+	// The package's files are no longer in use, release the filesystem for them (e.g. unmount cache storage)
+	ReleasePreparedPathsForPackage(Package);
 
 	if (bRemoveUGCPackage)
 	{
@@ -843,7 +862,51 @@ bool UUGCSubsystem::PrepareFilesystemToUsePath(const FString& Path) const
 	return false;
 }
 
-void UUGCSubsystem::SetPrepareFilesystemToUsePathFn(TFunction<bool(const FString&)> InFunc) 
+void UUGCSubsystem::SetPrepareFilesystemToUsePathFn(TFunction<bool(const FString&)> InFunc)
 {
 	PrepareFilesystemToUsePathFn = InFunc;
+}
+
+void UUGCSubsystem::SetUnprepareFilesystemToUsePathFn(TFunction<void(const FString&)> InFunc)
+{
+	UnprepareFilesystemToUsePathFn = InFunc;
+}
+
+void UUGCSubsystem::UnprepareFilesystemToUsePath(const FString& Path) const
+{
+	if (UnprepareFilesystemToUsePathFn)
+	{
+		UnprepareFilesystemToUsePathFn(Path);
+	}
+}
+
+void UUGCSubsystem::ReleasePreparedPathsForPackage(const FUGCPackage& Package)
+{
+	UE_LOG(LogModioUGC, Verbose, TEXT("ReleasePreparedPathsForPackage: %s"), *Package.DescriptorPath);
+	if (Package.DescriptorPath.IsEmpty())
+	{
+		UE_LOG(LogModioUGC, Warning, TEXT("ReleasePreparedPathsForPackage: Package has no descriptor path"));
+		return;
+	}
+
+	TArray<FString> PathsToRelease;
+	for (const FString& PreparedPath : PreparedUGCPaths)
+	{
+		if (FPaths::IsUnderDirectory(Package.DescriptorPath, PreparedPath))
+		{
+			PathsToRelease.Add(PreparedPath);
+		}
+	}
+
+	for (const FString& PathToRelease : PathsToRelease)
+	{
+		PreparedUGCPaths.Remove(PathToRelease);
+
+		// Stop the plugin manager rediscovering the plugin here on later refreshes; the storage is about to be
+		// released and its files may be deleted or moved by an update
+		IPluginManager::Get().RemovePluginSearchPath(PathToRelease, false);
+
+		UE_LOG(LogModioUGC, Verbose, TEXT("Releasing filesystem for UGC path '%s'"), *PathToRelease);
+		UnprepareFilesystemToUsePath(PathToRelease);
+	}
 }

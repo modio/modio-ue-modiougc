@@ -3,6 +3,7 @@
 
 #include "UGCTemplates/Widgets/SUGCTemplateTileWidget.h"
 #include "Runtime/Launch/Resources/Version.h"
+#include "Misc/EngineVersionComparison.h"
 #include "SlateOptMacros.h"
 #include "Engine/Texture2D.h"
 #include "Widgets/SOverlay.h"
@@ -15,11 +16,7 @@ BEGIN_SLATE_FUNCTION_BUILD_OPTIMIZATION
 void SUGCTemplateTileWidget::Construct(const FArguments& InArgs)
 {
 	BackgroundBrush = new FSlateBrush();
-#if ENGINE_MAJOR_VERSION >= 5
 	BackgroundBrush->TintColor = FLinearColor(0.05f, 0.05f, 0.05f, 1.f);
-#else
-	BackgroundBrush->TintColor = FLinearColor(0.05f, 0.05f, 0.05f, 1.f);
-#endif
 	BackgroundBrush->DrawAs = ESlateBrushDrawType::RoundedBox;
 	BackgroundBrush->OutlineSettings.CornerRadii = FVector4(4.0f);
 	BackgroundBrush->OutlineSettings.RoundingType = ESlateBrushRoundingType::FixedRadius;

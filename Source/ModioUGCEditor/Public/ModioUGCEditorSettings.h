@@ -11,6 +11,7 @@
 #pragma once
 
 #include "Types/ModioGettingStartedEntry.h"
+#include "Types/ModioToolMenuEntry.h"
 
 #include "ModioUGCEditorSettings.generated.h"
 
@@ -25,4 +26,20 @@ public:
 
 	UPROPERTY(BlueprintReadOnly, EditAnywhere, Config, Category = "modio UGC Editor|Getting Started ")
 	TSet<FModioGettingStartedEntry> GettingStartedEntries;
+
+	UPROPERTY(BlueprintReadOnly, EditAnywhere, Config, Category = "modio UGC Editor|Tool Window")
+	TArray<FModioToolMenuSection> ToolEntries;
+
+	UPROPERTY(BlueprintReadOnly, EditAnywhere, Config, Category = "modio UGC Editor|Creator Onboarding")
+	TArray<FModioToolMenuSection> CreatorOnboardingEntries;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Config, Category = "modio UGC Editor|Creator Onboarding")
+	TSoftObjectPtr<UObject> OnboardingIconOverride;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Config, Category = "modio UGC Editor|Creator Onboarding|Welcome")
+	FText WizardWelcomeMessageTitle;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Config, Category = "modio UGC Editor|Creator Onboarding|Welcome", meta=(MultiLine=true))
+	FText WizardWelcomeMessageDescription;
+
 };

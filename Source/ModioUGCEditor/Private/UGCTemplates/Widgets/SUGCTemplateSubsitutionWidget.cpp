@@ -3,6 +3,7 @@
 
 #include "UGCTemplates/Widgets/SUGCTemplateSubsitutionWidget.h"
 #include "Runtime/Launch/Resources/Version.h"
+#include "Misc/EngineVersionComparison.h"
 #include "SlateOptMacros.h"
 #include "Widgets/SOverlay.h"
 #include "Widgets/Images/SImage.h"
@@ -17,11 +18,7 @@ BEGIN_SLATE_FUNCTION_BUILD_OPTIMIZATION
 void SUGCTemplateSubsitutionWidget::Construct(const FArguments& InArgs)
 {
 	BackgroundBrush = new FSlateBrush();
-#if ENGINE_MAJOR_VERSION >= 5
-	BackgroundBrush->TintColor = FLinearColor(0.01f, 0.01f, 0.01f, 1.f);
-#else
 	BackgroundBrush->TintColor = FLinearColor(0.05f, 0.05f, 0.05f, 1.f);
-#endif
 
 	PanelBackgroundBrush = new FSlateBrush();
 	PanelBackgroundBrush->TintColor = FLinearColor(0.015f, 0.015f, 0.015f, 1.f);

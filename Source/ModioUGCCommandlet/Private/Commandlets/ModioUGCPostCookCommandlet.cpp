@@ -10,7 +10,7 @@
 
 #include "Commandlets/ModioUGCPostCookCommandlet.h"
 
-#include "HAL/PlatformFilemanager.h"
+#include "HAL/PlatformFileManager.h"
 
 #include "Async/Async.h"
 #include "Modules/ModuleManager.h"
@@ -19,7 +19,7 @@
 #include "Misc/Paths.h"
 #include "ModioUGCCommandlet.h"
 
-#include "ModioUGCEditor/public/ModioUGCPackager.h"
+#include "ModioUGCEditor/Public/ModioUGCPackager.h"
 
 #include "Async/TaskGraphInterfaces.h"
 #include "Containers/Ticker.h"

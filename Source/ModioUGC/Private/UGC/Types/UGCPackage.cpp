@@ -175,7 +175,7 @@ bool FUGCPackage::UnloadAssets()
 						}
 						return true;
 					},
-#if ENGINE_MAJOR_VERSION >= 5 && ENGINE_MINOR_VERSION >= 8
+#if !UE_VERSION_OLDER_THAN(5, 8, 0)
 					EGetObjectsFlags::IncludeNestedObjects,
 #else
 					true,

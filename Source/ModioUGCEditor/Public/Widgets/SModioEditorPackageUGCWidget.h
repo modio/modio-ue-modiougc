@@ -13,6 +13,7 @@
 #include "CoreMinimal.h"
 #include "DesktopPlatformModule.h"
 #include "EditorStyleSet.h"
+#include "ModioEditor.h"
 #include "Interfaces/IPluginManager.h"
 #include "Widgets/Input/STextComboBox.h"
 #include "Widgets/SCompoundWidget.h"
@@ -25,7 +26,7 @@ class MODIOUGCEDITOR_API SModioEditorPackageUGCWidget : public SCompoundWidget
 {
 public:
 	SLATE_BEGIN_ARGS(SModioEditorPackageUGCWidget) {}
-	SLATE_ARGUMENT(SModioEditorWindowCompoundWidget*, ParentWindow)
+	SLATE_ARGUMENT(FModioEditor*, EditorContext)
 	SLATE_END_ARGS()
 
 	/** Constructs this widget with InArgs */
@@ -33,6 +34,8 @@ public:
 
 private:
 	TSharedPtr<class FModioUGCPackager> UGCPackager;
+
+	FModioEditor* EditorContext = nullptr;
 
 protected:
 	/** Gets the output package path (directory to export the packaged plugin to). */

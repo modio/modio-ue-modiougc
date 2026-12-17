@@ -3,6 +3,7 @@
 
 #include "UGCTemplates/Widgets/SModioEditorUGCTemplateWidget.h"
 #include "Runtime/Launch/Resources/Version.h"
+#include "Misc/EngineVersionComparison.h"
 #include "SlateOptMacros.h"
 #include "Widgets/Layout/SWidgetSwitcher.h"
 #include "Widgets/Input/SComboBox.h"
@@ -22,6 +23,10 @@
 #include "Editor.h"
 #include "Framework/Notifications/NotificationManager.h"
 #include "Widgets/Notifications/SNotificationList.h"
+#include "Misc/Paths.h"
+#include "ModioEditor.h"
+#include "Objects/ModioCoreToolMenuActions.h"
+#include "Widgets/SModioEditorUgcProfileWidget.h"
 
 #define LOCTEXT_NAMESPACE "ModioEditorUGCTemplateWidget"
 
@@ -63,6 +68,9 @@ void SModioEditorUGCTemplateWidget::Construct(const FArguments& InArgs)
 	OnPluginCreatedHandle = PluginManager.OnNewPluginCreated().AddRaw(this, &SModioEditorUGCTemplateWidget::NewPluginDetected);
 	OnPluginMountedHandle = PluginManager.OnNewPluginMounted().AddRaw(this, &SModioEditorUGCTemplateWidget::NewPluginDetected);
 
+	// This window only closes after the editor has shut down, so a pending mod is removed while the editor still runs
+	GEditor->OnEditorClose().AddSP(this, &SModioEditorUGCTemplateWidget::CancelPendingMod);
+
 	ExportDescriptor = NewObject<UUGCTemplateDescriptor>();
 
 	LoadCategories();
@@ -91,8 +99,7 @@ void SModioEditorUGCTemplateWidget::Construct(const FArguments& InArgs)
 
 // clang-format off
 
-	ChildSlot
-	[
+	const TSharedRef<SWidget> TemplateStepWidget =
 		SNew(SVerticalBox)
 		+SVerticalBox::Slot()
 		[
@@ -180,6 +187,37 @@ void SModioEditorUGCTemplateWidget::Construct(const FArguments& InArgs)
 		//		]
 		//	]
 		//]
+		;
+
+	// Step 2 creates the new mod's profile on mod.io in this window, so focus doesn't move between windows
+	ChildSlot
+	[
+		SAssignNew(StepSwitcher, SWidgetSwitcher)
+		+SWidgetSwitcher::Slot()
+		[
+			TemplateStepWidget
+		]
+		+SWidgetSwitcher::Slot()
+		[
+			SNew(SVerticalBox)
+			+SVerticalBox::Slot()
+			.FillHeight(1.0f)
+			[
+				SAssignNew(ProfileStepContainer, SBox)
+			]
+			+SVerticalBox::Slot()
+			.AutoHeight()
+			.HAlign(HAlign_Left)
+			.Padding(8.0f)
+			[
+				SNew(SButton)
+				.Text(LOCTEXT("UGCTemplateProfileBackLabel", "Back"))
+				.ToolTipText(LOCTEXT("UGCTemplateProfileBackToolTip",
+									 "Return to the templates. The new mod is removed."))
+				.IsEnabled_Lambda([this]() { return !bIsSubmittingProfile; })
+				.OnClicked(this, &SModioEditorUGCTemplateWidget::OnBackClicked)
+			]
+		]
 	];
 
 	SetDefaultTemplateSelection();
@@ -199,6 +237,9 @@ void SModioEditorUGCTemplateWidget::TearDown()
 	IPluginManager& PluginManager = IPluginManager::Get();
 	PluginManager.OnNewPluginCreated().Remove(OnPluginCreatedHandle);
 	PluginManager.OnNewPluginMounted().Remove(OnPluginMountedHandle);
+
+	// Closing the window before the profile is created removes the new mod
+	CancelPendingMod();
 }
 
 void SModioEditorUGCTemplateWidget::LoadResources()
@@ -210,11 +251,11 @@ void SModioEditorUGCTemplateWidget::LoadResources()
 	PanelBackgroundBrush = new FSlateBrush();
 	PanelBackgroundBrush->TintColor = FLinearColor(0.015f, 0.015f, 0.015f, 1.f);
 
-	BoldSeperatorBrush = new FSlateBrush();
-	BoldSeperatorBrush->TintColor = FLinearColor(0.05f, 0.05f, 0.05f, 1.0f);
+	BoldSeparatorBrush = new FSlateBrush();
+	BoldSeparatorBrush->TintColor = FLinearColor(0.05f, 0.05f, 0.05f, 1.0f);
 
 	BackgroundBrush = new FSlateBrush();
-#if ENGINE_MAJOR_VERSION >= 5
+#if !UE_VERSION_OLDER_THAN(5, 0, 0)
 	BackgroundBrush->TintColor = FLinearColor(0.01f, 0.01f, 0.01f, 1.f);
 #else
 	BackgroundBrush->TintColor = FLinearColor(0.05f, 0.05f, 0.05f, 1.f);
@@ -342,7 +383,9 @@ TSharedRef<SWidget> SModioEditorUGCTemplateWidget::CreateDetailsWidget()
 
 TSharedRef<SWidget> SModioEditorUGCTemplateWidget::CreateOptionsWidget()
 {
-	FText NameLabel = (Mode == EUGCTemplateType::TT_Mod ? LOCTEXT("UGCTemplateOptionWidgetLabelMod",	"Mod Name: ")
+	FModioEditor& EditorContext = FModuleManager::LoadModuleChecked<FModioEditor>("ModioEditor");
+
+	FText NameLabel = (Mode == EUGCTemplateType::TT_Mod ? FText::FromString(EditorContext.SanitizeStringForUgcTerminology("[UGC_NAME] Name: "))
 														: LOCTEXT("UGCTemplateOptionWidgetLabelItem",	"Item Name: "));
 	
 	//clang-format off
@@ -410,7 +453,7 @@ TSharedRef<SWidget> SModioEditorUGCTemplateWidget::CreateOptionsWidget()
 							.AutoWidth()
 							[
 								SNew(STextBlock)
-								.Text(LOCTEXT("UGCTemplateModSelectionBoxLabel", "Mod: "))
+								.Text(FText::FromString(EditorContext.SanitizeStringForUgcTerminology("[UGC_NAME]: ")))
 							] 
 							+SHorizontalBox::Slot()
 							//.HAlign(HAlign_Right)
@@ -424,12 +467,12 @@ TSharedRef<SWidget> SModioEditorUGCTemplateWidget::CreateOptionsWidget()
 									.OnGenerateWidget(this, &SModioEditorUGCTemplateWidget::GeneratePluginComboBoxWidget)
 									[
 										SNew(STextBlock)
-										.Text_Lambda([this]()
+										.Text_Lambda([this, &EditorContext]()
 											{
 												auto SelectedItem = ModTemplateModSelectionBox->GetSelectedItem();
 												if (SelectedItem == nullptr)
 												{
-													return LOCTEXT("AddTemplateItemUnselectedMod", "Please select mod to add item to.");
+													return FText::FromString(EditorContext.SanitizeStringForUgcTerminology("Please select [UGC_NAME] to add item to."));
 												}
 												return FText::FromString(SelectedItem->Name);
 											}
@@ -491,12 +534,34 @@ FReply SModioEditorUGCTemplateWidget::OnCreateClicked()
 	auto TemplateSubsystem = GEditor->GetEditorSubsystem<UUGCTemplateSubsystem>();
 	if (Mode == EUGCTemplateType::TT_Mod)
 	{
-		bSuccess = TemplateSubsystem->CreateUGCFromTemplate(UGCName, Template, Subs, Result);
-		if (bSuccess)
-		{
-			FocusPaths.Add(Result.Plugin->GetBaseDir());
-		}
-		DisplayNewModNotification(bSuccess, FocusPaths);
+		// The profile needs the user logged in and the game's details, e.g. its tags, so they're checked before the mod
+		// is created. The window stays open for step 2.
+		TWeakPtr<SModioEditorUGCTemplateWidget> WeakWidget = SharedThis(this);
+		UModioLogInToolMenuAction::OpenLogInDialog(FOnErrorOnlyDelegateFast::CreateLambda(
+			[WeakWidget, UGCName, Template, Subs](FModioErrorCode ErrorCode) {
+				if (ErrorCode)
+				{
+					return;
+				}
+				FModioEditor& EditorContext = FModuleManager::LoadModuleChecked<FModioEditor>("ModioEditor");
+				EditorContext.GetGameInfo(FOnGetGameInfoDelegateFast::CreateLambda(
+					[WeakWidget, UGCName, Template, Subs](FModioErrorCode GameInfoErrorCode,
+														  TOptional<FModioGameInfo> GameInfo) {
+						TSharedPtr<SModioEditorUGCTemplateWidget> This = WeakWidget.Pin();
+						// Ignore the window having closed, or a repeated click that already created the mod
+						if (!This.IsValid() || This->StepSwitcher->GetActiveWidgetIndex() != 0)
+						{
+							return;
+						}
+						if (GameInfoErrorCode || !GameInfo.IsSet())
+						{
+							DisplayNewModNotification(false, TArray<FString>());
+							return;
+						}
+						This->CreatePendingMod(UGCName, Template, Subs);
+					}));
+			}));
+		return FReply::Handled();
 	}
 	else	
 	{
@@ -525,6 +590,97 @@ FReply SModioEditorUGCTemplateWidget::OnCancelClicked()
 	ModioUGCEditorModule.DismissUGCTemplateWindow();
 
 	return FReply::Handled();
+}
+
+void SModioEditorUGCTemplateWidget::CreatePendingMod(const FString& ModName, const FUGCTemplateInfo& Template,
+													 const TMap<FString, FString>& Subs)
+{
+	UUGCTemplateSubsystem* TemplateSubsystem = GEditor->GetEditorSubsystem<UUGCTemplateSubsystem>();
+	FUGCTemplateResult Result;
+	if (!TemplateSubsystem->BeginCreateUGCFromTemplate(ModName, Template, Subs, Result))
+	{
+		DisplayNewModNotification(false, TArray<FString>());
+		return;
+	}
+
+	FModioCreateUgcProfileOptions Options;
+	Options.RootDirectory = FPaths::ConvertRelativePathToFull(Result.Plugin->GetBaseDir());
+	Options.Name = ModName;
+	TWeakPtr<IPlugin> NewPlugin = Result.Plugin;
+	TWeakPtr<SModioEditorUGCTemplateWidget> WeakWidget = SharedThis(this);
+
+	// The profile's result arrives even if this widget has been destroyed, e.g. if the window closed while submitting
+	ProfileStepContainer->SetContent(
+		SNew(SModioEditorUgcProfileWidget)
+		.EditorContext(&FModuleManager::LoadModuleChecked<FModioEditor>("ModioEditor"))
+		.Mode(EModioUgcProfileFormMode::Create)
+		.CreateOptions(Options)
+		.OnSubmitStarted_Lambda([WeakWidget]() {
+			if (TSharedPtr<SModioEditorUGCTemplateWidget> This = WeakWidget.Pin())
+			{
+				This->bIsSubmittingProfile = true;
+			}
+		})
+		.OnSubmitted_Lambda([WeakWidget, NewPlugin](const FModioModInfo& ModInfo) {
+			// The editor may have shut down while submitting
+			if (GEditor == nullptr)
+			{
+				return;
+			}
+			// The root directory can be changed in the form, in which case the profile belongs to other UGC
+			FModioEditor& EditorContext = FModuleManager::LoadModuleChecked<FModioEditor>("ModioEditor");
+			const TSharedPtr<IPlugin> Plugin = NewPlugin.Pin();
+			const FString ProfileDirectory = EditorContext.GetUgcContext().GetUgcRootDirectory(ModInfo.ModId);
+			const bool bIsNewMod = Plugin.IsValid() && FModioUgcContext::FindUgcPlugin(ProfileDirectory) == Plugin;
+			UUGCTemplateSubsystem* Subsystem = GEditor->GetEditorSubsystem<UUGCTemplateSubsystem>();
+			if (bIsNewMod)
+			{
+				Subsystem->CommitPendingUGC();
+			}
+			else
+			{
+				Subsystem->CancelPendingUGC();
+			}
+			DisplayNewModNotification(bIsNewMod, bIsNewMod ? TArray<FString>{Plugin->GetBaseDir()} : TArray<FString>());
+
+			if (TSharedPtr<SModioEditorUGCTemplateWidget> This = WeakWidget.Pin())
+			{
+				This->bIsSubmittingProfile = false;
+				FModuleManager::LoadModuleChecked<FModioUGCEditorModule>("ModioUGCEditor").DismissUGCTemplateWindow();
+			}
+		})
+		.OnSubmitFailed_Lambda([WeakWidget](const FModioErrorCode&) {
+			// The form stays open to try again, unless the window has closed
+			if (TSharedPtr<SModioEditorUGCTemplateWidget> This = WeakWidget.Pin())
+			{
+				This->bIsSubmittingProfile = false;
+				return;
+			}
+			if (GEditor == nullptr)
+			{
+				return;
+			}
+			GEditor->GetEditorSubsystem<UUGCTemplateSubsystem>()->CancelPendingUGC();
+			DisplayNewModNotification(false, TArray<FString>());
+		}));
+
+	StepSwitcher->SetActiveWidgetIndex(1);
+}
+
+FReply SModioEditorUGCTemplateWidget::OnBackClicked()
+{
+	CancelPendingMod();
+	StepSwitcher->SetActiveWidgetIndex(0);
+	return FReply::Handled();
+}
+
+void SModioEditorUGCTemplateWidget::CancelPendingMod()
+{
+	// While submitting, the submission's result commits or removes the mod instead
+	if (!bIsSubmittingProfile)
+	{
+		GEditor->GetEditorSubsystem<UUGCTemplateSubsystem>()->CancelPendingUGC();
+	}
 }
 
 void SModioEditorUGCTemplateWidget::LoadCategories()
@@ -620,6 +776,8 @@ void SModioEditorUGCTemplateWidget::SetDefaultTemplateSelection()
 
 void SModioEditorUGCTemplateWidget::DisplayNewModNotification(bool bSuccess, const TArray<FString>& FocusPaths)
 {
+	FModioEditor& EditorContext = FModuleManager::LoadModuleChecked<FModioEditor>("ModioEditor");
+
 	FText NotificationText = (bSuccess ? LOCTEXT("UGCNewModSuccessNotificationText",	"Succcess")
 									   : LOCTEXT("UGCNewModFailNotificationText",		"Fail"));
 
@@ -632,7 +790,7 @@ void SModioEditorUGCTemplateWidget::DisplayNewModNotification(bool bSuccess, con
 	
 	if (bSuccess)
 	{
-		Info.SubText = LOCTEXT("UGCNewModSuccessNotificationText", "New mod created successfully");
+		Info.SubText = FText::FromString(EditorContext.SanitizeStringForUgcTerminology("New [UGC_NAME] created successfully"));
 		Info.HyperlinkText = FText::FromString("Show in content browser");
 		Info.Hyperlink = FSimpleDelegate::CreateLambda([FocusPaths]() {
 			IContentBrowserSingleton& ContentBrowser = FModuleManager::LoadModuleChecked<FContentBrowserModule>("ContentBrowser").Get();
@@ -647,7 +805,7 @@ void SModioEditorUGCTemplateWidget::DisplayNewModNotification(bool bSuccess, con
 		Info.Hyperlink = FSimpleDelegate::CreateLambda([]() {
 			FGlobalTabmanager::Get()->TryInvokeTab(FName("OutputLog"));
 		});
-		Info.SubText = LOCTEXT("UGCNewModFailNotificationText", "Could not create new mod");
+		Info.SubText = FText::FromString(EditorContext.SanitizeStringForUgcTerminology("Could not create new [UGC_NAME]"));
 
 		NotificationStatus = SNotificationItem::CS_Fail;
 	}
@@ -658,6 +816,8 @@ void SModioEditorUGCTemplateWidget::DisplayNewModNotification(bool bSuccess, con
 
 void SModioEditorUGCTemplateWidget::DisplayAddItemNotification(bool bSuccess, const TArray<FString>& FocusPaths)
 {
+	FModioEditor& EditorContext = FModuleManager::LoadModuleChecked<FModioEditor>("ModioEditor");
+
 	FText NotificationText = (bSuccess ? LOCTEXT("UGCAddItemSuccessNotificationText", "Succcess")
 									   : LOCTEXT("UGCAddItemFailNotificationText", "Fail"));
 
@@ -683,7 +843,7 @@ void SModioEditorUGCTemplateWidget::DisplayAddItemNotification(bool bSuccess, co
 	{
 		Info.HyperlinkText = FText::FromString("Open Log");
 		Info.Hyperlink = FSimpleDelegate::CreateLambda([]() { FGlobalTabmanager::Get()->TryInvokeTab(FName("OutputLog")); });
-		Info.SubText = LOCTEXT("UGCAddItemFailNotificationText", "Could not add new item to mod");
+		Info.SubText = FText::FromString(EditorContext.SanitizeStringForUgcTerminology("Could not add new item to [UGC_NAME]"));
 
 		NotificationStatus = SNotificationItem::CS_Fail;
 	}

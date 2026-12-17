@@ -119,6 +119,42 @@ void UUGCTemplateSubsystem::DiscoverUGC(TArray<FUGCPluginInfo>& UGCPlugins)
 
 bool UUGCTemplateSubsystem::CreateUGCFromTemplate(FString NewModName, const FUGCTemplateInfo& TemplateInfo, const TMap<FString, FString>& Substitutions, FUGCTemplateResult& Result) 
 {
+	if (!BeginCreateUGCFromTemplate(NewModName, TemplateInfo, Substitutions, Result))
+	{
+		return false;
+	}
+
+	CommitPendingUGC();
+	LogInfo("Successfully created new UGC mod %s from template %s", *NewModName, *(TemplateInfo.Name));
+	return true;
+}
+
+void UUGCTemplateSubsystem::CommitPendingUGC()
+{
+	if (bHasPendingUGC)
+	{
+		bHasPendingUGC = false;
+		Transaction->Finish();
+	}
+}
+
+void UUGCTemplateSubsystem::CancelPendingUGC()
+{
+	if (bHasPendingUGC)
+	{
+		bHasPendingUGC = false;
+		Transaction->Cancel();
+	}
+}
+
+bool UUGCTemplateSubsystem::BeginCreateUGCFromTemplate(FString NewModName, const FUGCTemplateInfo& TemplateInfo, const TMap<FString, FString>& Substitutions, FUGCTemplateResult& Result)
+{
+	if (bHasPendingUGC)
+	{
+		LogError("Cannot create %s while other UGC created from a template is pending", *NewModName);
+		return false;
+	}
+
 	Transaction->Begin();
 	LogInfo("Begin CreateUGCFromTemplate: %s", *(TemplateInfo.Name));
 	IPlatformFile& PlatformFile = FPlatformFileManager::Get().GetPlatformFile();
@@ -180,7 +216,7 @@ bool UUGCTemplateSubsystem::CreateUGCFromTemplate(FString NewModName, const FUGC
 		auto LoadedPlugin = FPluginUtils::CreateAndLoadNewPlugin(NewModName, DestinationDirectory, CreationParams, LoadParams);
 		if (LoadedPlugin == nullptr)
 		{
-			LogError("Could not create new mod %s", *NewModName);
+			LogError("Could not create new mod %s. %s", *NewModName, *FailReason.ToString());
 			return false;
 		}
 		Result.Plugin = LoadedPlugin;
@@ -225,9 +261,7 @@ bool UUGCTemplateSubsystem::CreateUGCFromTemplate(FString NewModName, const FUGC
 		RenameAssets(FullSubstitutions);
 	}
 
-	Transaction->Finish();
-	LogInfo("Successfully created new UGC mod %s from template %s", *NewModName, *(TemplateInfo.Name));
-
+	bHasPendingUGC = true;
 	return true;
 }
 
@@ -302,7 +336,8 @@ bool UUGCTemplateSubsystem::ExportUGCTemplate(const FUGCPluginInfo& Mod, const F
 {
 	IPlatformFile& PlatformFile = FPlatformFileManager::Get().GetPlatformFile();
 	{
-		FString ExportName = "ugc";
+		FString ExportName = Name;
+		FString TemplateName = "ugc";
 		LogInfo("Exporting %s template as %s", *(Mod.Name), *ExportName);
 		FZipArchiveWriter ZipWriter(PlatformFile.OpenWrite(*(FPaths::Combine(GetTemplateDirectory(), ExportName + ".zip"))));
 
@@ -314,8 +349,8 @@ bool UUGCTemplateSubsystem::ExportUGCTemplate(const FUGCPluginInfo& Mod, const F
 			LogError("Could not save template descriptor for %s", *(ExportName));
 			return false;
 		}
-		ZipWriter.AddFile(ExportName + ".template", TemplateDescriptorContents, FDateTime::Now());
-		LogInfo("Exporting %s", *(ExportName + ".template"));
+		ZipWriter.AddFile(TemplateName + ".template", TemplateDescriptorContents, FDateTime::Now());
+		LogInfo("Exporting %s", *(TemplateName + ".template"));
 
 		FString NameReplacement = TemplateDescriptor->Type == EUGCTemplateType::TT_Mod ? "___MODNAME___" : "___UGCNAME___";
 		FString ExportDir = Mod.Plugin->GetBaseDir();

@@ -1,5 +1,5 @@
 /*
- *  Copyright (C) 2025 mod.io Pty Ltd. <https://mod.io>
+ *  Copyright (C) 2025-2026 mod.io Pty Ltd. <https://mod.io>
  *
  *  This file is part of the mod.io ModioUGC Plugin.
  *
@@ -10,11 +10,10 @@
 
 #include "ModioUGCEditorSettings.h"
 
-#include "ModioEditorSettings.h"
+#include "ModioUGCToolMenuActions.h"
 #include "Objects/ModioOpenWeblinkAction.h"
-#include "Types/ModioToolWindowEntry.h"
-#include "Widgets/SModioEditorCreateUGCWidget.h"
-#include "Widgets/SModioEditorPackageUGCWidget.h"
+#include "Types/ModioToolMenuEntry.h"
+#include "CreatorOnboarding/ModioToolMenuActionOnboarding.h"
 
 #define LOCTEXT_NAMESPACE "FModioUGCEditorSettings"
 
@@ -28,24 +27,42 @@ UModioUGCEditorSettings::UModioUGCEditorSettings(const FObjectInitializer& Initi
 		TSoftObjectPtr<UTexture2D>(FSoftObjectPath("/Modio/GettingStarted/T_modbrowser_D.T_modbrowser_D")),
 		UModioOpenWeblinkAction::StaticClass(), "https://github.com/modio/modio-ue-modiougc"));
 
-	UModioEditorSettings* Settings = GetMutableDefault<UModioEditorSettings>();
-	Settings->SubmoduleToolLandingEntries.Add(FModioToolWindowEntry(
-		true, LOCTEXT("CreateUGCEntryName", "Create [UGC_NAME]"),
-		LOCTEXT("DocumentationEntryDescription",
-				"Create a regular blank plugin to be used for [UGC_NAME], that can only contain content."),
-		TSoftObjectPtr<UTexture2D>(FSoftObjectPath("/ModioUGC/UI/Materials/MI_GC_Docs.MI_GC_Docs")),
-		FModioToolWindowEntry::CreateSubwindow::CreateLambda([](SModioEditorWindowCompoundWidget* Widget) {
-			return SNew(SModioEditorCreateUGCWidget).ParentWindow(Widget);
-		})));
+	// Mod creation tool entries
+	const TSoftObjectPtr<UObject> CogIcon(FSoftObjectPath("/Modio/GettingStarted/T_cog_D.T_cog_D"));
 
-	Settings->SubmoduleToolLandingEntries.Add(FModioToolWindowEntry(
-		true, LOCTEXT("PackageUGCEntryName", "Package [UGC_NAME]"),
-		LOCTEXT("DocumentationEntryDescription",
-				"Package your Plugin as [UGC_NAME], ready for uploading to the mod.io servers."),
-		TSoftObjectPtr<UTexture2D>(FSoftObjectPath("/Modio/GettingStarted/T_modbrowser_D.T_modbrowser_D")),
-		FModioToolWindowEntry::CreateSubwindow::CreateLambda([](SModioEditorWindowCompoundWidget* Widget) {
-			return SNew(SModioEditorPackageUGCWidget).ParentWindow(Widget);
-		})));
+	FModioToolMenuSection UgcProfileSection;
+	UgcProfileSection.Name = LOCTEXT("UgcProfileSectionName", "mod.io UGC");
+	UgcProfileSection.Entries.Add(
+		FModioToolMenuEntry(LOCTEXT("ModioUGCCreate", "Create [UGC_NAME] content"),
+							LOCTEXT("ModioUGCCreateDescription", "Create new [UGC_NAME] content to upload to mod.io"),
+							UModioCreateUGCToolMenuAction::StaticClass(), CogIcon));
+	UgcProfileSection.Entries.Add(
+		FModioToolMenuEntry(LOCTEXT("ModioUGCPackage", "Package [UGC_NAME]"),
+							LOCTEXT("ModioUGCPackageDescription", "Cook and package [UGC_NAME] for uploading to mod.io"),
+							UModioPackageUGCToolMenuAction::StaticClass(), CogIcon));
+	ToolEntries.Add(UgcProfileSection);
+
+	//Creator onboarding defaults
+	FModioToolMenuSection CoreOnboardingSection;
+	CoreOnboardingSection.Name = LOCTEXT("ModioUGCOnboardingSectionName", "Onboarding");
+	CoreOnboardingSection.Entries.Add(
+		FModioToolMenuEntry(LOCTEXT("ModioUGCOnboardingEntryWizard", "Setup"),
+							LOCTEXT("ModioUGCOnboardingEntryWizardDescription", "Run Onboarding Wizard"),
+							UModioOnboardingWizardToolMenuAction::StaticClass(), CogIcon));
+
+	CoreOnboardingSection.Entries.Add(
+		FModioToolMenuEntry(LOCTEXT("ModioUGCOnboardingEntryGettingStarted", "Getting Started"),
+							LOCTEXT("ModioUGCOnboardingEntryGettingStartedDescription", "Open Landing Page"),
+							UModioOnboardingGettingStartedToolMenuAction::StaticClass(), CogIcon));
+
+	CoreOnboardingSection.Entries.Add(
+		FModioToolMenuEntry(LOCTEXT("ModioUGCOnboardingEntryGuides", "Guides"),
+							LOCTEXT("ModioUGCOnboardingEntryGuidesDescription", "View Guides"),
+							UModioOnboardingGuidesToolMenuAction::StaticClass(), CogIcon));
+	CreatorOnboardingEntries.Add(CoreOnboardingSection);
+
+	WizardWelcomeMessageTitle = LOCTEXT("ModioUGCWizardWelcomeWidgetTitle", "Creator Onboarding Setup");
+	WizardWelcomeMessageDescription = LOCTEXT("ModioUGCWizardWelcomeWidgetDescription", "Welcome to the Creator Onboarding Setup!\n\nThis wizard will will guide you through the steps to get you ready!");
 }
 
 #undef LOCTEXT_NAMESPACE

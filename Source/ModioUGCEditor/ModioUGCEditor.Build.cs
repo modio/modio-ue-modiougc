@@ -59,7 +59,8 @@ public class ModioUGCEditor : ModuleRules
                 "EditorSubsystem",
                 "ToolMenus",
                 "SharedSettingsWidgets",
-                "ContentBrowser"
+                "ContentBrowser",
+                "UMG"
             }
         );
     }

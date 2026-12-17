@@ -14,6 +14,7 @@
 #include "EditorSubsystem.h"
 #include "Interfaces/IPluginManager.h"
 #include "UObject/CoreRedirects.h"
+#include "UGCTemplateDescriptor.h"
 #include "UGCTemplateSubsystem.generated.h"
 
 DECLARE_LOG_CATEGORY_EXTERN(LogModioUGCTemplates, Log, All);
@@ -109,6 +110,31 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "mod.io|Mods|Templates")
 	bool CreateUGCFromTemplate(FString NewModName, const FUGCTemplateInfo& TemplateInfo, const TMap<FString, FString>& Substitutions, FUGCTemplateResult& Result);
 
+	/**
+	 * @docpublic
+	 * @brief Creates UGC from a template without committing it, so it can be removed again if a later step doesn't
+	 * complete. Finish with CommitPendingUGC() or CancelPendingUGC().
+	 * @param NewModName The name of the new UGC.
+	 * @param TemplateInfo The template to create the UGC from.
+	 * @param Substitutions Values for the template's substitutions.
+	 * @param Result The created UGC.
+	 * @return True if the UGC was created. False if it couldn't be, or other UGC is already pending.
+	 */
+	bool BeginCreateUGCFromTemplate(FString NewModName, const FUGCTemplateInfo& TemplateInfo, const TMap<FString, FString>& Substitutions, FUGCTemplateResult& Result);
+
+	/**
+	 * @docpublic
+	 * @brief Keeps the UGC created by BeginCreateUGCFromTemplate(). Does nothing if no UGC is pending.
+	 */
+	void CommitPendingUGC();
+
+	/**
+	 * @docpublic
+	 * @brief Removes the UGC created by BeginCreateUGCFromTemplate(), including its plugin and files. Does nothing if
+	 * no UGC is pending.
+	 */
+	void CancelPendingUGC();
+
 	//AddTemplateItem
 	//// Read contents from file
 	//// Add new files to existing mod
@@ -188,7 +214,10 @@ private:
 
 	UPROPERTY()
 	TObjectPtr<class UTransaction> Transaction = nullptr;
-	
+
+	/** True while Transaction holds UGC created by BeginCreateUGCFromTemplate() that isn't committed or cancelled. */
+	bool bHasPendingUGC = false;
+
 	TArray<struct FChildTemplateEntry> IncludeStack;
 	TArray<FString> FilesToScan;
 	TArray<FFileRenameData> FilesToRename;

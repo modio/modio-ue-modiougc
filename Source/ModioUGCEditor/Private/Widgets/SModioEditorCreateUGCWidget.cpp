@@ -1,5 +1,5 @@
 /*
- *  Copyright (C) 2025 mod.io Pty Ltd. <https://mod.io>
+ *  Copyright (C) 2025-2026 mod.io Pty Ltd. <https://mod.io>
  *
  *  This file is part of the mod.io UE Plugin.
  *
@@ -15,6 +15,7 @@
 #include "Features/IPluginsEditorFeature.h"
 #include "Framework/Notifications/NotificationManager.h"
 #include "GameProjectGenerationModule.h"
+#include "ModioEditorWindowStyle.h"
 #include "Interfaces/IPluginManager.h"
 #include "Interfaces/IProjectManager.h"
 #include "ModioUGCPluginWizardDefinition.h"
@@ -22,21 +23,25 @@
 #include "ProjectDescriptor.h"
 #include "SlateOptMacros.h"
 #include "SourceCodeNavigation.h"
+#include "WindowManager.h"
 #include "Styling/ToolBarStyle.h"
 #include "Widgets/Input/SDirectoryPicker.h"
+#include "Widgets/Input/SEditableTextBox.h"
 #include "Widgets/Input/SMultiLineEditableTextBox.h"
 #include "Widgets/Notifications/SNotificationList.h"
 #include "Widgets/Layout/SBox.h"
 #include "Widgets/Layout/SSeparator.h"
+#include "Widgets/Images/SImage.h"
+#include "Widgets/Text/STextBlock.h"
 #include "Misc/MessageDialog.h"
 
 #define LOCTEXT_NAMESPACE "ModioEditorCreateUGCWidget"
 
 BEGIN_SLATE_FUNCTION_BUILD_OPTIMIZATION
 void SModioEditorCreateUGCWidget::Construct(const FArguments& InArgs,
-											TSharedPtr<IPluginWizardDefinition> InPluginWizardDefinition)
+											const TSharedPtr<IPluginWizardDefinition>& InPluginWizardDefinition)
 {
-	ParentWindow = InArgs._ParentWindow;
+	EditorContext = InArgs._EditorContext;
 	PluginWizardDefinition = InPluginWizardDefinition;
 
 	if (!PluginWizardDefinition.IsValid())
@@ -62,8 +67,8 @@ void SModioEditorCreateUGCWidget::Construct(const FArguments& InArgs,
 			.Padding(0.f, 0.f, 0.f, 4.f)
 			[
 				SNew(STextBlock)
-				.Text(FText::Format(LOCTEXT("ModioCreateUGCHeader", "Create {0}"), FText::FromString(InArgs._ParentWindow->ModioGameInfo->UgcName)))
-				.Font(InArgs._ParentWindow->GetTextStyle("EmbossedText", "Normal", 16))
+				.Text(FText::Format(LOCTEXT("ModioCreateUGCHeader", "Create {0}"), FText::FromString(EditorContext->ModioGameInfo->UgcName)))
+				.Font(FModioEditorWindowStyle::GetFontStyle(FModioEditorWindowStyle::FontName_HeaderLarge))
 			]
 			+ SVerticalBox::Slot()
 			.AutoHeight()
@@ -72,9 +77,9 @@ void SModioEditorCreateUGCWidget::Construct(const FArguments& InArgs,
 			[
 				SNew(STextBlock)
 				.Text(FText::Format(LOCTEXT("CreateBlankUGC",
-							"Create a blank Unreal Plugin file to be used for your {0}."), FText::FromString(InArgs._ParentWindow->ModioGameInfo->UgcName)))
+							"Create a blank Unreal Plugin file to be used for your {0}."), FText::FromString(EditorContext->ModioGameInfo->UgcName)))
 					
-				.Font(InArgs._ParentWindow->GetTextStyle("EmbossedText", "Normal", 8))
+				.Font(FModioEditorWindowStyle::GetFontStyle(FModioEditorWindowStyle::FontName_HeaderSmall))
 				.Justification(ETextJustify::Center)
 			] 
 
@@ -83,13 +88,13 @@ void SModioEditorCreateUGCWidget::Construct(const FArguments& InArgs,
 			[
 				SNew(SVerticalBox) 
 				+ SVerticalBox::Slot()
-				.Padding(FMargin(ParentWindow->PanelPadding))
+				.Padding(FMargin(FModioEditorWindowStyle::GetPanelPadding()))
 				.AutoHeight()
 				[
 					SNew(SOverlay)
 					+ SOverlay::Slot()
 					[
-						SNew(SImage).Image(ParentWindow->PanelBackgroundBrush)
+						SNew(SImage).Image(FModioEditorWindowStyle::GetBrush(FModioEditorWindowStyle::BrushName_Background))
 					]
 					+ SOverlay::Slot()
 					.Padding(8.f)
@@ -102,7 +107,7 @@ void SModioEditorCreateUGCWidget::Construct(const FArguments& InArgs,
 						.VAlign(VAlign_Center)
 						[
 							SNew(STextBlock)
-							.Text(LOCTEXT("ModName", "Mod Name"))
+							.Text(EditorContext->Localize("ModName", "[UGC_NAME] Name"))
 							.Justification(ETextJustify::Left)
 						]
 						+ SHorizontalBox::Slot()
@@ -120,14 +125,14 @@ void SModioEditorCreateUGCWidget::Construct(const FArguments& InArgs,
 				] 
 
 				+ SVerticalBox::Slot()
-				.Padding(FMargin(ParentWindow->PanelPadding))
+				.Padding(FMargin(FModioEditorWindowStyle::GetPanelPadding()))
 				.AutoHeight()
 				[
 					SNew(SOverlay)
 					+ SOverlay::Slot()
 					[
 						SNew(SImage)
-						.Image(ParentWindow->PanelBackgroundBrush)
+						.Image(FModioEditorWindowStyle::GetBrush(FModioEditorWindowStyle::BrushName_PanelBackground))
 					]
 					+ SOverlay::Slot()
 				.	Padding(8.f)
@@ -157,14 +162,14 @@ void SModioEditorCreateUGCWidget::Construct(const FArguments& InArgs,
 				] 
 
 				+ SVerticalBox::Slot()
-				.Padding(FMargin(ParentWindow->PanelPadding))
+				.Padding(FMargin(FModioEditorWindowStyle::GetPanelPadding()))
 				.AutoHeight()
 				[
 					SNew(SOverlay)
 					+ SOverlay::Slot()
 					[
 						SNew(SImage)
-						.Image(ParentWindow->PanelBackgroundBrush)
+						.Image(FModioEditorWindowStyle::GetBrush(FModioEditorWindowStyle::BrushName_PanelBackground))
 					]
 					+ SOverlay::Slot()
 				.	Padding(8.f)
@@ -205,18 +210,18 @@ void SModioEditorCreateUGCWidget::Construct(const FArguments& InArgs,
 			[
 				SNew(SSeparator)
 				.Thickness(1.0f)
-				.SeparatorImage(ParentWindow->PanelBackgroundBrush)
+				.SeparatorImage(FModioEditorWindowStyle::GetBrush(FModioEditorWindowStyle::BrushName_PanelBackground))
 			]
 
 			+ SVerticalBox::Slot()
-			.Padding(ParentWindow->PanelPadding)
+			.Padding(FModioEditorWindowStyle::GetPanelPadding())
 			.AutoHeight()
 			[
 				SNew(SOverlay)
 				+ SOverlay::Slot()
 				[
 					SNew(SImage)
-					.Image(ParentWindow->PanelBackgroundBrush)
+					.Image(FModioEditorWindowStyle::GetBrush(FModioEditorWindowStyle::BrushName_PanelBackground))
 				]
 				+ SOverlay::Slot()
 				.Padding(8.f)
@@ -247,14 +252,14 @@ void SModioEditorCreateUGCWidget::Construct(const FArguments& InArgs,
 			] 
 
 			+ SVerticalBox::Slot()
-			.Padding(FMargin(ParentWindow->PanelPadding))
+			.Padding(FMargin(FModioEditorWindowStyle::GetPanelPadding()))
 			.AutoHeight()
 			[
 				SNew(SOverlay)
 				+ SOverlay::Slot()
 				[
 					SNew(SImage)
-					.Image(ParentWindow->PanelBackgroundBrush)
+					.Image(FModioEditorWindowStyle::GetBrush(FModioEditorWindowStyle::BrushName_PanelBackground))
 				]
 				+ SOverlay::Slot()
 				.Padding(8.f)
@@ -287,38 +292,24 @@ void SModioEditorCreateUGCWidget::Construct(const FArguments& InArgs,
 			.VAlign(VAlign_Bottom)
 			[
 				SNew(SSeparator)
-				.SeparatorImage(InArgs._ParentWindow->BoldSeperatorBrush)
+				.SeparatorImage(FModioEditorWindowStyle::GetBrush(FModioEditorWindowStyle::BrushName_BoldSeparator))
 				.Thickness(1.0f)
 			]
 
 			+ SVerticalBox::Slot()
 			.VAlign(VAlign_Bottom)
-			.Padding(ParentWindow->PanelPadding)
+			.Padding(FModioEditorWindowStyle::GetPanelPadding())
 			.AutoHeight()
 			[
 				SNew(SHorizontalBox)
-				+ SHorizontalBox::Slot()
-				.HAlign(HAlign_Left)
-				.Padding(FMargin(8))
-				.FillWidth(1)
-				[
-					SNew(SButton)
-					.ContentPadding(InArgs._ParentWindow->BottomButtonPadding)
-					.Text(LOCTEXT("Back", "Back"))
-					.OnClicked_Lambda([this, CompoundWindow = InArgs._ParentWindow]() 
-					{
-						CompoundWindow->DrawToolLanding();
-						return FReply::Handled();
-					})
-				]
 				+ SHorizontalBox::Slot()
 				.HAlign(HAlign_Right)
 				.Padding(FMargin(8))
 				.FillWidth(2)
 				[
 					SNew(SButton)
-					.ContentPadding(InArgs._ParentWindow->BottomButtonPadding)
-					.Text(LOCTEXT("CreatePackage", "Create Mod Package"))
+					.ContentPadding(FModioEditorWindowStyle::GetFooterPadding())
+					.Text(EditorContext->Localize("CreatePackage", "Create [UGC_NAME] Package"))
 					.IsEnabled_Lambda([this]() { return !PluginFolderPath.IsEmpty() && !ModNameText.IsEmpty(); })
 					.OnClicked(this, &SModioEditorCreateUGCWidget::OnCreatePluginClicked)
 				]
@@ -372,7 +363,7 @@ FReply SModioEditorCreateUGCWidget::OnCreatePluginClicked()
 	{
 		bIsWaitingForAssetDiscoveryToFinish = true;
 		AssetToolsModule.Get().OpenDiscoveringAssetsDialog(
-			IAssetTools::FOnAssetsDiscovered::CreateSP(this, &SModioEditorCreateUGCWidget::DiscoveringAssetsCalback));
+			IAssetTools::FOnAssetsDiscovered::CreateSP(this, &SModioEditorCreateUGCWidget::DiscoveringAssetsCallback));
 		return FReply::Unhandled();
 	}
 
@@ -433,8 +424,7 @@ FReply SModioEditorCreateUGCWidget::OnCreatePluginClicked()
 			FSourceCodeNavigation::OpenModuleSolution();
 		}
 
-		ParentWindow->DrawToolLanding();
-
+		WindowManager::Get().CloseWindow();
 		return FReply::Handled();
 	}
 	else
@@ -444,7 +434,7 @@ FReply SModioEditorCreateUGCWidget::OnCreatePluginClicked()
 	}
 }
 
-void SModioEditorCreateUGCWidget::DiscoveringAssetsCalback()
+void SModioEditorCreateUGCWidget::DiscoveringAssetsCallback()
 {
 	bIsWaitingForAssetDiscoveryToFinish = false;
 }

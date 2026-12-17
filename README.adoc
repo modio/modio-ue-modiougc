@@ -7,7 +7,7 @@
 image:https://img.shields.io/badge/license-MIT-brightgreen.svg[alt="License", link="https://github.com/modio/modio-sdk/blob/master/LICENSE"]
 image:https://img.shields.io/discord/389039439487434752.svg?label=Discord&logo=discord&color=7289DA&labelColor=2C2F33[alt="Discord", link="https://discord.mod.io"]
 image:https://img.shields.io/badge/docs-master-green.svg[alt="Master Docs", link="https://docs.mod.io/unreal/"]
-image:https://img.shields.io/badge/Unreal-5.2%2B-green[alt="Unreal Engine", link="https://www.unrealengine.com"]
+image:https://img.shields.io/badge/Unreal-5.6%2B-green[alt="Unreal Engine", link="https://www.unrealengine.com"]
 
 Welcome to the mod.io Unreal Engine ModioUGC repository. The ModioUGC is an Unreal Engine plugin designed to make it easy to add dynamic management of user-generated content in the form of PAK files to your game.
 

@@ -11,6 +11,7 @@
 #include "UGCTemplates/UGCTemplateExportDetails.h"
 #include "Widgets/Layout/SBox.h"
 #include "Widgets/Text/STextBlock.h"
+#include "ModioEditor.h"
 
 #ifdef WITH_EDITOR
 #include "Editor.h"
@@ -25,19 +26,21 @@ TSharedRef<IDetailCustomization> FUGCTemplateExportCustomisation::MakeInstance()
 
 void FUGCTemplateExportCustomisation::CustomizeDetails(IDetailLayoutBuilder& DetailBuilder)
 {
+	FModioEditor& EditorContext = FModuleManager::LoadModuleChecked<FModioEditor>("ModioEditor");
+
 	TArray<TWeakObjectPtr<UUGCTemplateExportDetails>> ObjectsBeingCustomized = DetailBuilder.GetObjectsOfTypeBeingCustomized<UUGCTemplateExportDetails>();
 	DetailsBeingCustomised = ObjectsBeingCustomized[0].Get();
 
 	UpdatePluginSource();
 	UpdateCategorySource();
 
-	IDetailCategoryBuilder& ModCategory = DetailBuilder.EditCategory(TEXT("Mod"));
+	IDetailCategoryBuilder& ModCategory = DetailBuilder.EditCategory(FName(EditorContext.SanitizeStringForUgcTerminology("[UGC_NAME]")));
 
-	ModCategory.AddCustomRow(LOCTEXT("UGCTemplateExportCusomtisationModSelectionRowLabel", "Mod to Export"))
+	ModCategory.AddCustomRow(FText::FromString(EditorContext.SanitizeStringForUgcTerminology("[UGC_NAME] to Export")))
 	.NameContent()
 	[
 		SNew(STextBlock)
-		.Text(LOCTEXT("UGCTemplateExportCusomtisationModSelectionLabel", "Mod To Export"))
+		.Text(FText::FromString(EditorContext.SanitizeStringForUgcTerminology("[UGC_NAME] to Export")))
 		.Font(FAppStyle::GetFontStyle("PropertyWindow.NormalFont"))
 	]
 	.ValueContent()
@@ -63,7 +66,7 @@ void FUGCTemplateExportCustomisation::CustomizeDetails(IDetailLayoutBuilder& Det
 	FString AutomaticPath = "";
 	FString TargetPath = "";
 
-	IDetailCategoryBuilder& ModTemplateDetailsCatgory = DetailBuilder.EditCategory(TEXT("Mod Template Details"));
+	IDetailCategoryBuilder& ModTemplateDetailsCatgory = DetailBuilder.EditCategory(TEXT("Template Details"));
 
 	ModTemplateDetailsCatgory.AddCustomRow(LOCTEXT("UGCTemplateExportCusomtisationThumbnailRowLabel", "Thumbnail"))
 	.NameContent()

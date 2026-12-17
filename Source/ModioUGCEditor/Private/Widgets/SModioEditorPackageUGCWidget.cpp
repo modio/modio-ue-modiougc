@@ -1,5 +1,5 @@
 /*
- *  Copyright (C) 2025 mod.io Pty Ltd. <https://mod.io>
+ *  Copyright (C) 2025-2026 mod.io Pty Ltd. <https://mod.io>
  *
  *  This file is part of the mod.io UE Plugin.
  *
@@ -12,11 +12,14 @@
 
 #include "ModioUGCEditor.h"
 #include "ModioUGCPackager.h"
+#include "ModioEditorWindowStyle.h"
 #include "SListViewSelectorDropdownMenu.h"
 #include "SlateOptMacros.h"
+#include "WindowManager.h"
 #include "Widgets/Input/SDirectoryPicker.h"
 #include "Widgets/Input/SMultiLineEditableTextBox.h"
 #include "Widgets/Input/STextComboBox.h"
+#include "Widgets/Layout/SSeparator.h"
 #include "Widgets/SModioEditorWindowCompoundWidget.h"
 #include "Misc/DataDrivenPlatformInfoRegistry.h"
 
@@ -26,6 +29,8 @@ BEGIN_SLATE_FUNCTION_BUILD_OPTIMIZATION
 
 void SModioEditorPackageUGCWidget::Construct(const FArguments& InArgs)
 {
+	EditorContext = InArgs._EditorContext;
+
 	UGCPackager = MakeShared<FModioUGCPackager>();
 
 	UGCPackager->PlatformsSource.Empty();
@@ -36,7 +41,7 @@ void SModioEditorPackageUGCWidget::Construct(const FArguments& InArgs)
 			continue;
 		}
 
-		if (!InArgs._ParentWindow->ModioGameInfo->PlatformSupport.ContainsByPredicate(
+		if (!EditorContext->ModioGameInfo->PlatformSupport.ContainsByPredicate(
 				[Pair](FModioGamePlatform platform) {
 					FString PlatformEnum = UEnum::GetValueAsString(platform.Platform);
 					PlatformEnum.RemoveFromStart(TEXT("EModioModfilePlatform::"));
@@ -50,8 +55,8 @@ void SModioEditorPackageUGCWidget::Construct(const FArguments& InArgs)
 	}
 
 	// Block and unblock window
-	UGCPackager->OnPackagingStatusChanged.BindLambda([this, CompoundWindow = InArgs._ParentWindow](bool bIsPackaging) {
-		CompoundWindow->SetEnabled(!bIsPackaging);
+	UGCPackager->OnPackagingStatusChanged.BindLambda([this/*, CompoundWindow = ParentWindow*/](bool bIsPackaging) {
+		WindowManager::Get().RootWidget.Get()->SetEnabled(!bIsPackaging);
 	});
 
 	TArray<TSharedRef<IPlugin>> AvailablePlugins;
@@ -67,8 +72,7 @@ void SModioEditorPackageUGCWidget::Construct(const FArguments& InArgs)
 	UGCPackager->LoadSavedSettings();
 
 	FText SelectPluginText =
-		FText::Format(LOCTEXT("SelectPluginText", "Package your Unreal Plugin for exporting as {0}"),
-					  FText::FromString(InArgs._ParentWindow->ModioGameInfo->UgcName));
+		EditorContext->Localize("SelectPluginText", "Package your Unreal Plugin for exporting as [UGC_NAME]");
 	FText PlatformToolTip = LOCTEXT("PlatformToolTip", "The platform to package the plugin for");
 	FText PackagePluginText = LOCTEXT("PackagePluginText", "Package");
 	FText OutputPackagePathText = LOCTEXT("OutputPackagePathText", "Output path");
@@ -88,8 +92,8 @@ void SModioEditorPackageUGCWidget::Construct(const FArguments& InArgs)
 				.Padding(0.f, 0.f, 0.f, 4.f)
 				[
 					SNew(STextBlock)
-					.Text(FText::Format(LOCTEXT("ModioPackageUGCTitle", "Package UGC"), FText::FromString(InArgs._ParentWindow->ModioGameInfo->UgcName)))
-					.Font(InArgs._ParentWindow->HeaderLargeTextStyle)
+					.Text(EditorContext->Localize("ModioPackageUGCTitle", "Package [UGC_NAME]"))
+                  .Font(FModioEditorWindowStyle::GetFontStyle(FModioEditorWindowStyle::FontName_HeaderLarge))
 				] 
 				+ SVerticalBox::Slot()
 				.AutoHeight()
@@ -103,13 +107,13 @@ void SModioEditorPackageUGCWidget::Construct(const FArguments& InArgs)
 				+ SVerticalBox::Slot()
 				.VAlign(VAlign_Fill)
 				.HAlign(HAlign_Fill)
-				.Padding(InArgs._ParentWindow->PanelPadding)
+               .Padding(FModioEditorWindowStyle::GetPanelPadding())
 				.AutoHeight()
 				[
 					SNew(SOverlay)
 					+ SOverlay::Slot()
 					[
-						SNew(SImage).Image(InArgs._ParentWindow->PanelBackgroundBrush)
+                     SNew(SImage).Image(FModioEditorWindowStyle::GetBrush(FModioEditorWindowStyle::BrushName_PanelBackground))
 					]
 					+ SOverlay::Slot()
 					.Padding(8.f)
@@ -163,13 +167,13 @@ void SModioEditorPackageUGCWidget::Construct(const FArguments& InArgs)
 				+ SVerticalBox::Slot()
 				.VAlign(VAlign_Fill)
 				.HAlign(HAlign_Fill)
-				.Padding(InArgs._ParentWindow->PanelPadding)
+               .Padding(FModioEditorWindowStyle::GetPanelPadding())
 				.AutoHeight()
 				[
 					SNew(SOverlay)
 					+ SOverlay::Slot()
 					[
-						SNew(SImage).Image(InArgs._ParentWindow->PanelBackgroundBrush)
+                     SNew(SImage).Image(FModioEditorWindowStyle::GetBrush(FModioEditorWindowStyle::BrushName_PanelBackground))
 					]
 					+ SOverlay::Slot()
 					.Padding(8.f)
@@ -231,13 +235,13 @@ void SModioEditorPackageUGCWidget::Construct(const FArguments& InArgs)
 				+ SVerticalBox::Slot()
 				.VAlign(VAlign_Fill)
 				.HAlign(HAlign_Fill)
-				.Padding(InArgs._ParentWindow->PanelPadding)
+               .Padding(FModioEditorWindowStyle::GetPanelPadding())
 				.AutoHeight()
 				[
 					SNew(SOverlay)
 					+ SOverlay::Slot()
 					[
-						SNew(SImage).Image(InArgs._ParentWindow->PanelBackgroundBrush)
+                     SNew(SImage).Image(FModioEditorWindowStyle::GetBrush(FModioEditorWindowStyle::BrushName_PanelBackground))
 					]
 					+ SOverlay::Slot()
 					.Padding(8.f)
@@ -271,30 +275,17 @@ void SModioEditorPackageUGCWidget::Construct(const FArguments& InArgs)
 			.VAlign(VAlign_Bottom)
 			[
 				SNew(SSeparator)
-				.SeparatorImage(InArgs._ParentWindow->BoldSeperatorBrush)
+              .SeparatorImage(FModioEditorWindowStyle::GetBrush(FModioEditorWindowStyle::BrushName_BoldSeparator))
 				.Thickness(1.0f)
 			]
 
 			+ SVerticalBox::Slot()
 			.VAlign(VAlign_Bottom)
-			.Padding(InArgs._ParentWindow->PanelPadding)
+           .Padding(FModioEditorWindowStyle::GetPanelPadding())
 			.AutoHeight()
 			[
 				SNew(SHorizontalBox)
-				+ SHorizontalBox::Slot()
-				.HAlign(HAlign_Left)
-				.Padding(FMargin(8))
-				.FillWidth(1)
-				[
-					SNew(SButton)
-					.ContentPadding(InArgs._ParentWindow->BottomButtonPadding)
-					.Text(LOCTEXT("Back", "Back"))
-					.OnClicked_Lambda([this, CompoundWindow = InArgs._ParentWindow]() 
-					{
-						CompoundWindow->DrawToolLanding();
-						return FReply::Handled();
-					})
-				]
+				
 				+ SHorizontalBox::Slot()
 				.HAlign(HAlign_Right)
 				.Padding(FMargin(8))
@@ -318,7 +309,7 @@ void SModioEditorPackageUGCWidget::Construct(const FArguments& InArgs)
 					})
 					.HAlign(HAlign_Center)
 					.VAlign(VAlign_Fill)
-					.ContentPadding(InArgs._ParentWindow->BottomButtonPadding)
+                 .ContentPadding(FModioEditorWindowStyle::GetFooterPadding())
 					.ForegroundColor(FSlateColor::UseForeground())
 					[
 						SNew(SOverlay)
@@ -386,12 +377,10 @@ FReply SModioEditorPackageUGCWidget::HandleOnPackagePathBrowseButtonClicked()
 	IDesktopPlatform* DesktopPlatform = FDesktopPlatformModule::Get();
 	if (DesktopPlatform)
 	{
-		TSharedPtr<SWindow> ParentWindow = FSlateApplication::Get().FindWidgetWindow(PackageButton.ToSharedRef());
-
 		FString FolderName;
 		const bool bFolderSelected = DesktopPlatform->OpenDirectoryDialog(
 			FSlateApplication::Get().FindBestParentWindowHandleForDialogs(PackageButton),
-			LOCTEXT("PackageUGCOutputFolderDialogTitle", "Select UGC output directory").ToString(),
+			EditorContext->Localize("PackageUGCOutputFolderDialogTitle", "Select [UGC_NAME] output directory").ToString(),
 			UGCPackager->SelectedSettings.OutputPackagePath, FolderName);
 
 		UGCPackager->SelectedSettings.OutputPackagePath = FolderName;

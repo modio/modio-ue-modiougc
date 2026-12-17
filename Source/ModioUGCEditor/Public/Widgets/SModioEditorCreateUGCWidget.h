@@ -1,5 +1,5 @@
 /*
- *  Copyright (C) 2025 mod.io Pty Ltd. <https://mod.io>
+ *  Copyright (C) 2025-2026 mod.io Pty Ltd. <https://mod.io>
  *
  *  This file is part of the mod.io UE Plugin.
  *
@@ -12,12 +12,9 @@
 
 #include "CoreMinimal.h"
 
-#include "Features/IPluginsEditorFeature.h"
 #include "IPluginWizardDefinition.h"
-#include "Interfaces/IPluginManager.h"
-#include "Widgets/Input/SFilePathPicker.h"
+#include "ModioEditor.h"
 #include "Widgets/SCompoundWidget.h"
-#include "Widgets/SModioEditorWindowCompoundWidget.h"
 
 /**
  *
@@ -26,14 +23,14 @@ class MODIOUGCEDITOR_API SModioEditorCreateUGCWidget : public SCompoundWidget
 {
 public:
 	SLATE_BEGIN_ARGS(SModioEditorCreateUGCWidget) {}
-	SLATE_ARGUMENT(SModioEditorWindowCompoundWidget*, ParentWindow)
+	SLATE_ARGUMENT(FModioEditor*, EditorContext)
 	SLATE_END_ARGS()
 
 	/** Constructs this widget with InArgs */
-	void Construct(const FArguments& InArgs, TSharedPtr<IPluginWizardDefinition> InPluginWizardDefinition = nullptr);
+	void Construct(const FArguments& InArgs, const TSharedPtr<IPluginWizardDefinition>& InPluginWizardDefinition = nullptr);
 
 private:
-	SModioEditorWindowCompoundWidget* ParentWindow;
+	FModioEditor* EditorContext = nullptr;
 
 	/** The current plugin wizard definition */
 	TSharedPtr<IPluginWizardDefinition> PluginWizardDefinition;
@@ -47,7 +44,7 @@ private:
 	bool IsContentOnlyProject();
 
 	FReply OnCreatePluginClicked();
-	void DiscoveringAssetsCalback();
+	void DiscoveringAssetsCallback();
 
 	FString PluginBaseDir;
 	FString PluginFolderPath;
@@ -55,8 +52,8 @@ private:
 	FString CreatedBy;
 	FString CreatedByURL;
 	FString Description;
-	bool bIsBetaVersion;
+	bool bIsBetaVersion = false;
 
-	bool bSelectInContentBrowser;
-	bool bIsWaitingForAssetDiscoveryToFinish;
+	bool bSelectInContentBrowser = false;
+	bool bIsWaitingForAssetDiscoveryToFinish = false;
 };

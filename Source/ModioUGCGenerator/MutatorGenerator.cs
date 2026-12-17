@@ -34,11 +34,10 @@ namespace ModioUGCGenerator.MutatorGenerator
             ModModuleName = reader.ReadOptionalString();
         }
 
+        //Skip UHT Cache as it does not support types defined in external dll's
         public override void Write(UhtInputCacheWriter writer)
         {
-            base.Write(writer);
-            writer.WriteBoolean(bNeedsResolution);
-            writer.WriteOptionalString(ModModule?.Name ?? ModModuleName);
+            throw new NotSupportedException("UhtModScriptStruct is not input-cacheable");
         }
 #endif
 #if UE_5_7_OR_LATER
@@ -646,7 +645,11 @@ namespace ModioUGCGenerator.MutatorGenerator
             topScope.TokenReader.Require(')');
 
             //Recreating the property type would cause a redefinition to create a new token to look up the param type defined by the DEFINE_MUTATOR
+#if UE_5_8_OR_LATER
+            UhtToken T = new UhtToken(UhtTokenType.Identifier, 0, 0, 0, 0, "F" + Name.Value.ToString() + "_Params", false);
+#else
             UhtToken T = new UhtToken(UhtTokenType.Identifier, 0, 0, 0, 0, "F" + Name.Value.ToString() + "_Params");
+#endif
             List<UhtToken> Tokens = new List<UhtToken>() { T };
 
             //Add a parameter to the new param struct type to the parameter list of the function

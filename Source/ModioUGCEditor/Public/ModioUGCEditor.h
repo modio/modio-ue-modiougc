@@ -12,10 +12,12 @@
 
 #include "CoreMinimal.h"
 #include "Interfaces/IPluginManager.h"
+#include "Misc/DelayedAutoRegister.h"
 #include "ModioUGCPackager.h"
+#include "ModioUGCWizardBuilder.h"
 #include "Modules/ModuleManager.h"
 #include "PropertyEditorModule.h"
-#include "Slate.h"
+#include "CreatorOnboarding/Widgets/SModioUGCCreatorOnboardingWindow.h"
 #include "UGCTemplates/UGCTemplateDescriptor.h"
 
 class FToolBarBuilder;
@@ -66,6 +68,7 @@ public:
 
 	void RegisterMenus();
 	void RegisterUGCTemplateMenus();
+	void RegisterOnboardingMenus();
 
 	void OnCreateUGCTemplateModMenuButtonClicked();
 	void OnAddUGCTemplateItemMenuButtonClicked();
@@ -79,11 +82,29 @@ public:
 
 	void DismissUGCTemplateWindow();
 
+	void CreateCreatorOnboardingGettingStartedWindow();
+	void CreatorOnboardingGettingStartedWindowActionHandler(int32 ActionIndex);
+
+	void CreateCreatorOnboardingGuidesWindow();
+	void CreateCreatorOnboardingUGCWindow();
+
+	void CreateCreatorOnboardingWizard();
+
 private:
+
+	void BuildDefaultCreatorOnboardingWizard();
+	TSharedRef<SWidget> PopulateCreatorOnboardingDropdownMenu(TSharedPtr<FUICommandList> Commands);
+
+private:
+
+	FModioUGCWizardBuilder CreatorOnboardingWizardBuilder;
+	TSharedPtr<class SWindow> CreatorOnboardingWizardWindow = nullptr;
 
 	TSharedPtr<class SWindow> UGCTemplateWindow = nullptr;
 	TSharedPtr<class SModioEditorUGCTemplateWidget> TemplateWidget = nullptr;
 	TSharedPtr<class SModioExportUGCTemplateWidget> ExportWidget = nullptr;
+
+	TSharedPtr<SWindow> CreatorGettingStartedWindow = nullptr;
 
 	TSet<FName> RegisteredClassNames;
 
@@ -99,4 +120,5 @@ private:
 	static const FText ExportTemplateLabel;
 	static const FText ExportTemplateTooltip;
 	static const FText ModdingSectionLabel;
+
 };

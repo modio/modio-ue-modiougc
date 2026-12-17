@@ -75,6 +75,10 @@ void UTransactionStepCreatePlugin::Revert()
 		return;
 	}
 
+	// Unloading refreshed the plugins list while the plugin's files still existed, so refresh it again to forget the
+	// plugin. Otherwise its name stays in use, and a new plugin with the same name can't be created.
+	IPluginManager::Get().RefreshPluginsList();
+
 	//todo: log success
 }
 

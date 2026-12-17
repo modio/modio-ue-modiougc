@@ -223,6 +223,12 @@ public:
 	void SetPrepareFilesystemToUsePathFn(TFunction<bool(const FString&)> InFunc);
 
 	/**
+	 * Sets a function to release what the prepare function set up for a path (e.g. unmount a directory) once the UGC
+	 * at that path has been unmounted. Called with the same path that was prepared.
+	 */
+	void SetUnprepareFilesystemToUsePathFn(TFunction<void(const FString&)> InFunc);
+
+	/**
 	 * Sanitizes a file path for UGC packages using the provided sanitization function.
 	 * If no sanitization function is set, it will return the original file path.
 	 *
@@ -239,6 +245,13 @@ public:
 	 * @return bool indicating whether the preparation was successful
 	 */
 	bool PrepareFilesystemToUsePath(const FString& Path) const;
+
+	/**
+	 * Releases the filesystem preparation for a path using the provided unprepare function, if one is set.
+	 *
+	 * @param Path The path that was previously prepared
+	 */
+	void UnprepareFilesystemToUsePath(const FString& Path) const;
 
 protected:
 	//~ Begin IModEnabledStateProvider Interface
@@ -347,4 +360,20 @@ private:
 	 * Function to prepare filesystem to discover UGC paths
 	 */
 	TFunction<bool(const FString&)> PrepareFilesystemToUsePathFn = nullptr;
+
+	/**
+	 * Function to release a path prepared by PrepareFilesystemToUsePathFn
+	 */
+	TFunction<void(const FString&)> UnprepareFilesystemToUsePathFn = nullptr;
+
+	/**
+	 * UGC paths that have been prepared and whose UGC is in use. Each is unprepared once, when its UGC is unmounted
+	 * (or straight away if no usable UGC was found at the path).
+	 */
+	TSet<FString> PreparedUGCPaths;
+
+	/**
+	 * Unprepares, and stops searching for plugins in, any prepared UGC paths containing the given package
+	 */
+	void ReleasePreparedPathsForPackage(const FUGCPackage& Package);
 };

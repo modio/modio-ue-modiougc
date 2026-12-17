@@ -28,13 +28,13 @@ public:
 
 	UUGCTemplateExportDetails();
 
-	UPROPERTY(EditDefaultsOnly, Category = "Mod Template Details")
+	UPROPERTY(EditDefaultsOnly, Category = "Template Details")
 	FText Name;
 
-	UPROPERTY(EditDefaultsOnly, Category = "Mod Template Details")
+	UPROPERTY(EditDefaultsOnly, Category = "Template Details")
 	FText Description;
 	
-	UPROPERTY(EditDefaultsOnly, Category = "Mod Template Version")
+	UPROPERTY(EditDefaultsOnly, Category = "Template Version")
 	FString Version;
 
 	//UPROPERTY(EditDefaultsOnly, Category = "Mod Template Version", meta=(DisplayName="Is Beta?"))

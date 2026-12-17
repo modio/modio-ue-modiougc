@@ -89,7 +89,7 @@ private:
 	FSlateFontInfo HeaderLargeTextStyle;
 	FSlateFontInfo HeaderSmallTextStyle;
 	FSlateFontInfo ButtonTextStyle;
-	FSlateBrush* BoldSeperatorBrush;
+	FSlateBrush* BoldSeparatorBrush;
 	float PanelPadding = 2.5f;
 	float BottomButtonPadding = 12;
 
@@ -143,6 +143,14 @@ private:
 
 	void SetDefaultTemplateSelection();
 
-	void DisplayNewModNotification(bool bSuccess, const TArray<FString>& FocusPaths);
+	void CreatePendingMod(const FString& ModName, const FUGCTemplateInfo& Template, const TMap<FString, FString>& Subs);
+	FReply OnBackClicked();
+	void CancelPendingMod();
+
+	TSharedPtr<class SWidgetSwitcher> StepSwitcher;
+	TSharedPtr<class SBox> ProfileStepContainer;
+	bool bIsSubmittingProfile = false;
+
+	static void DisplayNewModNotification(bool bSuccess, const TArray<FString>& FocusPaths);
 	void DisplayAddItemNotification(bool bSuccess, const TArray<FString>& FocusPaths);
 };

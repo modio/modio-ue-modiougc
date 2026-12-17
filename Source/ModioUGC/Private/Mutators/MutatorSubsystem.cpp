@@ -10,7 +10,7 @@
 
 
 #include "Mutators/MutatorSubsystem.h"
-#include "Mutators/Mutator.h"
+#include "Mutators/UGCMutator.h"
 #include "ModioUGC.h"
 #include "AssetRegistry/AssetRegistryModule.h"
 #include "AssetRegistry/AssetRegistryHelpers.h"

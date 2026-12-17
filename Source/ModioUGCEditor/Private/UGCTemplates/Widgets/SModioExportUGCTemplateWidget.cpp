@@ -10,6 +10,10 @@
 #include "UGCTemplates/UGCTemplateSubsystem.h"
 #include "ModioUGCEditor.h"
 #include "Editor.h"
+#include "Framework/Docking/TabManager.h"
+#include "Framework/Notifications/NotificationManager.h"
+#include "Widgets/Notifications/SNotificationList.h"
+#include "ModioEditor.h"
 
 #define LOCTEXT_NAMESPACE "SModioExportUGCTemplateWidget"
 
@@ -99,8 +103,9 @@ TSharedRef<SWidget> SModioExportUGCTemplateWidget::CreateTypeTabs()
 			.TextStyle(FAppStyle::Get(), "DialogButtonText")
 			.MaxSegmentsPerLine(2);
 
+	FModioEditor& EditorContext = FModuleManager::LoadModuleChecked<FModioEditor>("ModioEditor");
 	TemplateTypeSelector->AddSlot(EUGCTemplateType::TT_Item, false).Text(LOCTEXT("UGCTemplateExportTypeTabLabelItem", "Item Template"));
-	TemplateTypeSelector->AddSlot(EUGCTemplateType::TT_Mod, false).Text(LOCTEXT("UGCTemplateExportTypeTabLabelMod", "Mod Template"));
+	TemplateTypeSelector->AddSlot(EUGCTemplateType::TT_Mod, false).Text(FText::FromString(EditorContext.SanitizeStringForUgcTerminology("[UGC_NAME] Template")));
 	TemplateTypeSelector->RebuildChildren();
 	TemplateTypeSelector->SetValue(EUGCTemplateType::TT_Item);
 

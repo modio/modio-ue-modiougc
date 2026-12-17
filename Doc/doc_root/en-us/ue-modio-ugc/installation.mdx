@@ -1,0 +1,84 @@
+---
+id: installation
+title: Installation
+slug: /unreal/modio-ugc/installation
+custom_edit_url: https://github.com/modio/modio-ue4-internal/blob/develop/Plugins/ModioUGC/Doc/doc_root/en-us/ue-modio-ugc/installation.mdx
+---
+
+# Installation
+
+The **ModioUGC** plugin is distributed separately from the Unreal Engine Core Plugin, and is installed alongside it in your project's `Plugins` directory. This guide takes you through adding ModioUGC to your project and enabling it.
+
+If you have any questions or need some help join our [Discord server](https://discord.mod.io).
+
+This guide covers: 
+
+* [Prerequisites](#prerequisites)
+* [Adding plugin files to your project](#adding-plugin-files-to-your-project)
+* [Enabling the plugin](#enabling-the-plugin)
+* [Referencing the plugin from C++](#referencing-the-plugin-from-c)
+
+## Prerequisites
+
+ModioUGC depends on the mod.io Unreal Engine Core Plugin. Before continuing, download, install and configure the Core Plugin by following the [Core Plugin Installation](/unreal/installation) guide.
+
+ModioUGC follows the same engine support policy as the Core Plugin, and is maintained for the 3 most recent versions of Unreal Engine. We recommend using the same release of ModioUGC as your Core Plugin.
+
+ModioUGC supports Windows, Linux, LinuxArm64, Mac, iOS and Android as part of the public release. For access to Windows (GDK), Xbox, PlayStation 4, PlayStation 5, Switch or Switch 2, please [contact us](https://docs.mod.io/support/contacts/).
+
+## Adding plugin files to your project
+
+Download the ModioUGC plugin from the [ModioUGC GitHub repository](https://github.com/modio/modio-ue-modiougc) using one of the following methods. In both cases the plugin should be placed in your project's `Plugins/ModioUGC` directory, alongside the Core Plugin in `Plugins/Modio`.
+
+### As a git submodule
+
+- In the directory with your `.uproject` file, add and download the ModioUGC plugin as a git submodule with the command: 
+
+   `git submodule add https://github.com/modio/modio-ue-modiougc.git Plugins/ModioUGC`
+
+- Next, initialize our submodules and dependencies: 
+   
+   `git submodule update --init --recursive`
+
+### In a non-git project, or without submodules
+
+- Grab the latest release zip from the [releases section](https://github.com/modio/modio-ue-modiougc/releases) on GitHub and extract the contents to your project's `Plugins/ModioUGC` directory
+
+![get_latest_release](img/get_latest_release.png) ![get_latest_release2](img/get_latest_release2.png)
+
+:::note[Note on Zips]
+Always download the zip file attached to the release, as highlighted above. GitHub's automatically generated source zips do not include submodule dependencies and may not work.
+:::
+
+## Enabling the plugin
+
+Start the editor, open **Edit > Plugins**, and search for **Modio UGC** under the **mod.io** category. Enable the plugin, then restart the editor when prompted.
+
+Alternatively, add the plugin to the `Plugins` array in your `.uproject` file:
+
+```json
+{
+	"Name": "ModioUGC",
+	"Enabled": true
+}
+```
+
+Once enabled, ModioUGC adds the following to the editor:
+
+* **New Mod from Template** and **Add Item** buttons on the Play toolbar, for working with [UGC Templates](/unreal/modio-action-rpg/ugc-templates).
+* Runtime settings under **Edit > Project Settings > Plugins > mod.io UGC**.
+* UGC Template settings under **Edit > Project Settings > Plugins > mod.io UGC Templates**.
+
+## Referencing the plugin from C++
+
+If your game code uses ModioUGC types such as `UUGCSubsystem` or `IUGCProvider`, add the `ModioUGC` module to your game module's `*.Build.cs` file:
+
+```csharp
+PublicDependencyModuleNames.AddRange(new string[] { "Modio", "ModioUGC" });
+```
+
+Blueprint-only projects do not need this step.
+
+## Next steps
+
+Now you've installed ModioUGC, continue to the [Getting Started](/unreal/modio-ugc/getting-started) guide to create, package and load your first UGC.
